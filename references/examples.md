@@ -2,7 +2,7 @@
 
 # Worked Examples 2 to 8
 
-Example 1, a PATCH bug fix, is in [SKILL.md](../SKILL.md). Each example below shows the diff signal, the message and the rationale line.
+Example 1, a PATCH bug fix, is in [commit.md](commit.md), in both commit forms. Each example below shows the diff signal, the message and the rationale line.
 
 ### Example 2: New feature, MINOR bump
 

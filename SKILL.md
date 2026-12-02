@@ -1,9 +1,9 @@
 ---
 name: pvc-git-commit-message-local
-description: "Writes a git commit message in the PVC format, a vX.Y.Z - headline and one bullet per change, with the SemVer bump read from the diff and the log. On a request to commit it runs the commit locally in the host project, and it never pushes or adds a remote. Use when the user asks to 'commit this', 'git commit', 'make a commit', 'write a commit message' or 'what should I commit this as', or wants a 'message for these changes'. Not for amending or rewording a commit. Not for closing a work set with CLAUDE.md, memory and /compact; that is pvc-end-set."
+description: "Writes a git commit message in the PVC format, a vX.Y.Z - headline and one bullet per change, with the SemVer bump read from the diff and the log. On a request to commit it runs the commit locally in the host project, and it never pushes or adds a remote. Use when the user asks to 'commit this', 'git commit', 'make a commit', 'write a commit message' or 'what should I commit this as', or wants a 'message for these changes'. Not for amending or rewording a commit. Not for closing a work set with CLAUDE.md, memory and /compact."
 metadata:
   author: pvc
-  version: "0.5.5"
+  version: "0.6.0"
   sources: "semver-2.0.0, conventional-commits-1.0.0, tim-pope-git-commit-style, keep-a-changelog-1.1.0, pvc-voice-rules"
 license: Apache-2.0
 ---
@@ -40,8 +40,6 @@ Rules:
 
 - Does NOT push, add a remote, or set an upstream, ever. When the user asks for a push, say so: they run git push themselves.
 - Does NOT amend, reword, squash, revert or otherwise rewrite commits; say so and stop.
-- Does NOT write CHANGELOG.md entries or release notes. Use a changelog or release-notes tool for those.
-- Does NOT enforce Conventional Commits prefixes (`feat:`, `fix:`). The PVC format uses `vX.Y.Z` instead.
 - Does NOT bump the version in `package.json`, `pyproject.toml`, or any source file. The version lives only in the commit message line.
 
 ## Workflow
@@ -59,7 +57,7 @@ git diff --staged --name-only
 git log -10 --pretty=format:"%h %s"
 ```
 
-2. Run the name check of Step 1a on every path these lists print: untracked, staged and changed tracked files alike. For a rename, which git status shows with its old and new name, check both, and when either is held back, hold back both.
+2. With all three name lists empty, go straight to case 1 of Step 1a. Otherwise read [references/held-back.md](references/held-back.md), unless its text is still in front of you from earlier in this session, and run its name check on every path these lists print: untracked, staged and changed tracked files alike. It holds back files that look like secrets by name and by folder, such as `.env` files, keys, certificates, token and credential files, anything under `.ssh`, files that are not source code under a secrets folder, and the local files of Claude Code. For a rename, which git status shows with its old and new name, check both, and when either is held back, hold back both.
 3. Then read git diff and git diff --staged, each with one exclude pathspec per held-back path. The form is the same in the Bash tool and the PowerShell tool:
 
 ```
@@ -69,7 +67,7 @@ git diff -- ':(top,exclude)certs/app.pem' ':(top,exclude)my dir/.env'
 
 Write each path from the repo root, as the --name-only lists print it (`top` makes that work from any folder). git status prints paths from the current folder, so write a rename's old name from the root too. A name that git prints in quotes gets its real characters, with no quotes. With nothing held back, run the plain git diff and git diff --staged.
 
-4. A diff past about 30,000 characters does not come back whole: the Bash tool returns a preview of up to 2,000 characters and the path of a saved file. When the name lists are long, or a diff comes back cut short, run each diff with --stat and the same excludes, then one file at a time. Never write bullets from a preview alone.
+4. When the name lists are long, or a diff comes back cut short, run each diff with --stat and the same excludes, then one file at a time. Never write bullets from a preview alone.
 
 ### Step 1a: Decide what change set to capture
 
@@ -77,40 +75,20 @@ For a request that names neither a commit nor the message only, such as 'save my
 
 Four cases, in priority order:
 
-1. All three name lists are empty: the working tree is clean. Print the Refusal Template and stop. Do not invent a message.
+1. All three name lists are empty: the working tree is clean. Print the Refusal Template of [references/rare-cases.md](references/rare-cases.md) exactly and stop. Do not invent a message.
 2. Only untracked files (`??` in git status) and both --name-only lists empty: the **untracked-only** case (first commit, or fresh files not yet staged). Treat the untracked files as the change set. Infer bullet content from filenames and conventional file purpose (`package.json` means dependencies, `.gitignore` ignored paths, and so on). Add a one-line note above the rationale: `Files are untracked. Staging them by name, then committing.`
 3. Only one of the two --name-only lists has paths: use that diff, plus the untracked files of the same work, staged by name. No prompt needed, apart from the hold-back below.
 4. Both --name-only lists have paths: ask once: `Both staged and unstaged changes exist. Capture STAGED only (suggested) or EVERYTHING?` Then proceed with the chosen set. When no question can be asked (see Runs Without Questions), take STAGED only and state the choice in the rationale line.
 
-**Hold back files that look like secrets.** Check the file name of every listed path, tracked or not:
-
-- Held back: `.env`, `.env.*` and `*.env`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `wp-config.php`, `*.tfvars`, `*.tfstate*`.
-- Held back unless it is source code such as tokenizer.py, PasswordInput.tsx, password_reset.html, lib/password.ts or utils/tokens.py: a file with secret, token, password or credential in its name, in any letter case, such as secrets.yaml, api-token.txt or passwords.csv, or one that otherwise looks like it holds a key or a credential. Code whose name says it holds secrets, such as secrets.py, api_keys.py or Credentials.swift, is held back too, unless its folder shows it holds no secrets: lang/en/passwords.php holds translation lines.
-
-Never diff or read a held-back file. Never stage one by default: name those in the chosen change set and ask whether to include them. A file the user approves is staged and committed with its diff never printed, and its bullet names the file only. A file you named that the user then says holds no secret is no longer held back: diff and read it like any other file. A file the user does not approve stays out of the change set and the bullets: it stays unstaged, or leaves the index first (Local Execution Steps). When nobody can answer, leave them out and say so in a line above the rationale: `Held back, may hold secrets: .env, id_rsa.` When the hold-back leaves nothing to commit, say so and stop.
-
-Then read the added lines of the chosen change set in the printed diffs, staged ones included, and the new text files you stage, or would stage on a request for the message only, never a held-back one. When a line adds a value that looks like a key, a token, a password, a private key or a connection string with a password, hold that file back the same way and ask. Name the file and the line, never the value.
-
-### Refusal Template (Step 1a case 1)
-
-Print exactly this and stop. Do not produce a message, do not bump a version:
-
-```
-Nothing to commit. Working tree is clean.
-
-Next steps:
-- Stage changes: `git add <files>` and re-run.
-- Or make edits in the working tree and re-run.
-- Or stash exists and you meant to pop it: `git stash pop` and re-run.
-```
+**Held-back files.** Never diff or read a held-back file, and never stage one by default. Name those in the chosen change set and ask whether to include them, as [references/held-back.md](references/held-back.md) says. That file also says what happens to a file the user approves or clears, what to print when the user says no or nobody can answer, and how to scan the added lines of the other files for a value that looks like a key. Follow it before Step 2. When the hold-back leaves nothing to commit, say so and stop.
 
 ### Step 2: Find the current version
 
 Scan the `git log` output for the most recent commit message matching the regex `^v(\d+)\.(\d+)\.(\d+)\b`.
 
 - Found: that is the current version. Bump from it (Step 3).
-- Not found and the repo has prior commits: when it has more than those 10, run `git log -n 3 -E --grep='^v[0-9]+[.][0-9]+[.][0-9]+' --format=%s`, which works the same in Bash and PowerShell. The grep also matches a line inside a message body, so take the first printed subject that matches the regex. Still not found: this is the first PVC-format commit. Default the current version to `v0.0.0` and the new version to `v0.0.1` (treat the first PVC commit as a PATCH).
-- Not found and the repo has NO prior commits (first commit ever): use `v0.0.1`.
+- Not found, and the log printed 10 lines: the repo may hold more commits, so look further back with the command in [references/rare-cases.md](references/rare-cases.md).
+- Not found there either, or the repo has fewer than 10 commits or NO prior commits (first commit ever): use `v0.0.1`.
 
 ### Step 3: Classify the change and pick a bump (User Choice Point)
 
@@ -148,7 +126,7 @@ Rules:
 - Concrete noun ("the lead-magnet form", "auth callback redirect", "Stripe webhook validator")
 - No vague nouns ("things", "stuff", "updates", "tweaks", "improvements")
 - No banned words (see Step 6)
-- Over 60 chars, trim with a comma: `"Removed getUser, Renamed getCurrentUser to getViewer"`.
+- Over 60 chars, trim with a comma: `Removed getUser, Renamed getCurrentUser to getViewer`.
 
 ### Step 5: Write the bullets
 
@@ -175,8 +153,8 @@ Before printing, check your draft against the list below and against the banned 
 
 Print the version-bump rationale line, then the message in a fenced code block (What To Print). Then branch on what the user asked for:
 
-- **The message text only** ('write a commit message', 'what should I commit this as', 'message for these changes'): stop after the message. Stage nothing, do not commit, and leave out the staging note of Step 1a. Ask about held-back files only to decide the bullets, and print Path A without its hash. A held-back file that is already staged stays in the index, so the held-back line says so: `Held back, may hold secrets: cert.pfx (staged, run git restore --staged cert.pfx before you commit).` When the repo has no commit yet, the line gives `git rm --cached -f cert.pfx` instead, since git restore --staged fails there.
-- **A commit** ('commit this', 'git commit', 'make a commit', or a bare /pvc-git-commit-message-local): EXECUTE the commit per the Local Execution Steps and report the short hash. Never push, never add a remote.
+- **The message text only** ('write a commit message', 'what should I commit this as', 'message for these changes'): stop after the message. Stage nothing, do not commit, and leave out the staging note of Step 1a. Ask about held-back files only to decide the bullets, and print Path A without its hash. A held-back file that is already staged stays in the index, so the held-back line says so and gives the command that takes it out: [references/rare-cases.md](references/rare-cases.md) has that line.
+- **A commit** ('commit this', 'git commit', 'make a commit', or a bare /pvc-git-commit-message-local): read [references/commit.md](references/commit.md), then EXECUTE the commit per its Local Execution Steps and report the short hash. Stage named paths only, and never a held-back file the user did not approve. Never push, never add a remote.
 - **Anything else**, such as 'save my changes': Step 1a asked whether to commit; follow the line above that the answer picked.
 
 ## What To Print
@@ -197,57 +175,14 @@ Claude stages the named paths itself, then commits. The same three pieces as Pat
 
 ### Path C: Refusal (clean working tree)
 
-Print the Refusal Template from Step 1a, nothing else.
+Print the Refusal Template, nothing else.
 
 ### Universal rules
 
 Do not print "Here is your commit message:". A note from Step 1a (untracked files, held-back files) sits on its own line above the rationale line. On a commit path, `committed <hash>` comes after the commit runs, then stop; do not print "I have not run git commit". Do not print long summaries after.
 
-**No paste block.** Do NOT append a "paste with" block after the message: on a commit path the only line after the closing fence is `committed <hash>`. Print a commit form of How Claude Runs the Commit ONLY if the user explicitly asks how to paste or run the commit from their shell.
-
-## Local Execution Steps
-
-On a request to commit, Claude runs the commit itself in the host project:
-
-1. Stage NAMED paths for the work at hand, and never a held-back file the user did not approve, also not through its folder. An approved held-back file is staged by name, with no diff printed. On a STAGED only answer (Step 1a case 4, also the default when no question can be asked) stage nothing and commit the index as it is. A staged held-back file the user did not approve comes out of the index first, with `git restore --staged ':(top)<file>'` (`git rm --cached -f ':(top)<file>'` before the first commit); its change stays in the working tree. When that call does not run, commit nothing: print the message and say in one line that the commit did not run and why. Avoid git add -A unless the repo is known-clean. Before staging a folder near folders meant to stay out of git, check with git check-ignore that they are ignored, and leave such a folder unstaged when the check shows it is not ignored.
-2. Commit with the shell tool in use: in the Bash tool, git commit -F - with a quoted heredoc (`<<'PVCMSG'`); in the PowerShell tool, git commit -m with a single-quoted here-string whose closing `'@` sits at column 0. Never a double-quoted -m string, and never one -m per line, since git puts a blank line between -m values.
-3. LOCAL ONLY, absolute: never git push, never add a remote, never set an upstream. If the host project's CLAUDE.md allows pushing, this skill still never pushes on its own.
-4. Report back Path A as usual PLUS the short hash per repo committed.
+**No paste block.** Do NOT append a "paste with" block after the message: on a commit path the only line after the closing fence is `committed <hash>`. ONLY if the user explicitly asks how to paste or run the commit from their shell, print the form for their shell from [references/commit.md](references/commit.md).
 
 ## Runs Without Questions
 
-Auto mode alone skips no question: it replaces routine permission prompts with a classifier check, and it does not mean that nobody is there. Skip the questions only when the user said not to stop for questions, or when nobody can answer, as in a run started with claude -p. Then take the suggested bump and STAGED only, leave held-back files out, treat an unclear request as a request for the message only, and state each choice in the rationale line so the user can override on the next turn.
-
-When the commit does not run (the call is denied, as in a claude -p run where no rule, hook or auto mode classifier approved git add and git commit, a pre-commit hook fails, or git has no user name and email), print the message, say in one line that the commit did not run and why, and print no hash.
-
-## How Claude Runs the Commit
-
-Both commit forms keep the newlines and take every character literally, and the message holds no double quote and no backtick, so the outer shell owns all quoting. Both carry Example 1, a bug fix, PATCH from v1.4.2 to v1.4.3.
-
-### PowerShell tool
-
-The closing `'@` MUST sit at column 0:
-
-```powershell
-git commit -m @'
-v1.4.3 - Fixed Wrong Status Code on /api/leads Validation Error
-
-- Returned 422 instead of 500 when payload missing required fields
-- Added regression test covering the missing-email case
-- Updated error response shape to include the failed field name
-'@
-```
-
-### Bash tool (macOS, Linux, Git Bash on Windows)
-
-The quoted PVCMSG delimiter stops every expansion:
-
-```bash
-git commit -F - <<'PVCMSG'
-v1.4.3 - Fixed Wrong Status Code on /api/leads Validation Error
-
-- Returned 422 instead of 500 when payload missing required fields
-- Added regression test covering the missing-email case
-- Updated error response shape to include the failed field name
-PVCMSG
-```
+Auto mode alone skips no question: it does not mean that nobody is there. Skip the questions only when the user said not to stop for questions, or when nobody can answer, as in a run started with claude -p. Then take the suggested bump and STAGED only, leave held-back files out, treat an unclear request as a request for the message only, and state each choice in the rationale line so the user can override on the next turn.

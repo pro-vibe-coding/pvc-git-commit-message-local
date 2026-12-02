@@ -6,7 +6,7 @@ Example 1, a PATCH bug fix, is in [SKILL.md](../SKILL.md). Each example below sh
 
 ### Example 2: New feature, MINOR bump
 
-Diff signal: new file `auth-callback.ts` exposes a new exported function, two existing files now import it. Last commit was `v0.4.7 - "..."`.
+Diff signal: new file `auth-callback.ts` exposes a new exported function, two existing files now import it. `.env.example` changed too. It matches `.env.*`, so Claude held it back and asked (Step 1a); the user said it holds no secret, so Claude read its diff like any other file. Last commit was `v0.4.7 - "..."`.
 
 ```
 v0.5.0 - Added Supabase Auth Callback Handler for OAuth Redirects
@@ -78,7 +78,7 @@ v0.5.0 - Removed Legacy parseInput Helper, Moved Logic into Validator
 - Pruned the now-unused regex helper from util/regex.ts
 ```
 
-Rationale line: `MINOR from v0.4.6 to v0.5.0. Would be MAJOR at 1.0.0+, but repo is at 0.y.z so SemVer rule allows MINOR.`
+Rationale line: `MINOR from v0.4.6 to v0.5.0, would be MAJOR at 1.0.0+, but the repo is at 0.y.z.`
 
 ### Example 7: Many-file pattern change (grouping)
 
@@ -102,7 +102,7 @@ Note: PATCH (not MINOR) because `useTheme` is internal plumbing per the Step 3 i
 
 Diff signal: brand-new repo, files exist but are untracked. `git diff` and `git diff --staged` both empty. `git status --short` shows `?? package.json`, `?? src/index.ts`, `?? tsconfig.json`, `?? .env.example`, `?? .gitignore`, `?? README.md`. `git log` errors with "does not have any commits yet."
 
-Bullets ground in filenames since there is no diff to read. `.env.example` matches `.env.*`, so Claude names it and asks before staging it (Step 1a); here the user says to include it.
+Bullets ground in filenames since there is no diff to read. `.env.example` matches `.env.*`, so Claude names it and asks before staging it (Step 1a); here the user says to include it, so Claude stages it unread and its bullet names the file only.
 
 ```
 v0.0.1 - Scaffolded the Project with Initial TypeScript Structure
@@ -110,7 +110,7 @@ v0.0.1 - Scaffolded the Project with Initial TypeScript Structure
 - Added package.json with the base dependencies
 - Created src/index.ts as the entry point
 - Added tsconfig.json for TypeScript build config
-- Added .env.example documenting required environment variables
+- Added .env.example
 - Added .gitignore to keep secrets and build output out of git
 - Wrote the initial README
 ```

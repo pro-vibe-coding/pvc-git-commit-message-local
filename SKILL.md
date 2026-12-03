@@ -3,7 +3,7 @@ name: pvc-git-commit-message-local
 description: "Writes a git commit message in the PVC format, a vX.Y.Z - headline and one bullet per change, with the SemVer bump read from the diff and the log. On a request to commit it runs the commit locally in the host project, and it never pushes or adds a remote. Use when the user asks to 'commit this', 'git commit', 'make a commit', 'write a commit message' or 'what should I commit this as', or wants a 'message for these changes'. Not for amending or rewording a commit. Not for closing a work set with CLAUDE.md, memory and /compact."
 metadata:
   author: pvc
-  version: "0.6.0"
+  version: "0.6.1"
   sources: "semver-2.0.0, conventional-commits-1.0.0, tim-pope-git-commit-style, keep-a-changelog-1.1.0, pvc-voice-rules"
 license: Apache-2.0
 ---
